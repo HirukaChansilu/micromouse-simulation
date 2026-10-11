@@ -1,7 +1,7 @@
 #include "cell.h"
 
 Cell::Cell(int cell_x, int cell_y) 
-    : x(cell_x), y(cell_y), value(0), walls(0)
+    : x(cell_x), y(cell_y), value(-1), walls(0), visited(false)
 {
 }
 
@@ -27,5 +27,13 @@ unsigned int Cell::getWalls() const {
 
 void Cell::setWalls(unsigned int newWalls) {
     walls = newWalls;
+}
+
+bool Cell::getVisited() const {
+    return visited;
+}
+
+void Cell::setVisited(bool newVisited) {
+    visited = newVisited;
 }
 

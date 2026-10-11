@@ -2,6 +2,7 @@
 
 #include <SDL3/SDL.h>
 #include "maze/maze.h"
+#include "mouse/mouse.h"
 
 class App
 {
@@ -9,7 +10,8 @@ public:
     App(int cellSize, int gridSize);
     SDL_AppResult init();
     SDL_AppResult event(const SDL_Event &event);
-    SDL_AppResult iterate(Maze &maze);
+    void iterate(Maze &maze, Mouse &mouse);
+    void render();
     // void quit();
 
 private:

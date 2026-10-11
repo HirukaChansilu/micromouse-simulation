@@ -43,7 +43,7 @@ SDL_AppResult App::event(const SDL_Event &event)
     return SDL_APP_CONTINUE; /* carry on with the program! */
 }
 
-SDL_AppResult App::iterate(Maze &maze)
+void App::iterate(Maze &maze, Mouse &mouse)
 {
     SDL_FRect rect;
 
@@ -68,9 +68,10 @@ SDL_AppResult App::iterate(Maze &maze)
     {
         for (int x = 0; x < size; ++x)
         {
-            SDL_SetRenderDrawColor(renderer, 255, 255, 255, SDL_ALPHA_OPAQUE); /* white, low alpha */
+            // FOR THE KNOWN MAZE
+            SDL_SetRenderDrawColor(renderer, 102, 0, 0, SDL_ALPHA_OPAQUE); /* white, low alpha */
 
-            Cell &cell = maze.getCells()[y][x];
+            Cell &cell = maze.getCell(x, y);
             unsigned int walls = cell.getWalls();
 
             if (walls & 0b0001) // North wall
@@ -104,36 +105,61 @@ SDL_AppResult App::iterate(Maze &maze)
             float textWidth = static_cast<float>(std::strlen(text) * 8);
             float textHeight = 8.0f;
 
-            // 2. Compute the centered x and y coordinates
             float textX = ((2 * x + 1) * cellSize - textWidth) / 2.0f;
-            float textY = ((2 * y + 1) * cellSize + textHeight) / 2.0f;
+            float textY = ((2 * y + 1) * cellSize + textHeight) / 2.0f - 12.0f;
 
-            // 3. Draw the text (uses the current SDL_SetRenderDrawColor)
             SDL_RenderDebugText(renderer, textX, transformY(textY), text);
+
+            // FOR THE MAZE FROM MOUSE'S PERSPECTIVE
+
+            SDL_SetRenderDrawColor(renderer, 255, 255, 255, SDL_ALPHA_OPAQUE); /* white, low alpha */
+
+            Cell &cellMouse = mouse.getMaze().getCell(x, y);
+            unsigned int wallsMouse = cellMouse.getWalls();
+
+            if (wallsMouse & 0b0001) // North wall
+            {
+                SDL_RenderLine(renderer, x * cellSize, transformY((y + 1) * cellSize), (x + 1) * cellSize, transformY((y + 1) * cellSize));
+            }
+            if (wallsMouse & 0b0010) // East wall
+            {
+                SDL_RenderLine(renderer, (x + 1) * cellSize, transformY(y * cellSize), (x + 1) * cellSize, transformY((y + 1) * cellSize));
+            }
+            if (wallsMouse & 0b0100) // South wall
+            {
+                SDL_RenderLine(renderer, x * cellSize, transformY(y * cellSize), (x + 1) * cellSize, transformY(y * cellSize));
+            }
+            if (wallsMouse & 0b1000) // West wall
+            {
+                SDL_RenderLine(renderer, x * cellSize, transformY(y * cellSize), x * cellSize, transformY((y + 1) * cellSize));
+            }
+
+            int value = mouse.getMaze().getCell(x, y).getValue();
+
+            char valueText[64];
+
+            std::snprintf(
+                valueText,
+                sizeof(valueText),
+                "%d",
+                value);
+
+            float valueTextWidth = static_cast<float>(std::strlen(valueText) * 8);
+            float valueTextHeight = 8.0f;
+
+            float valueTextX = ((2 * x + 1) * cellSize - valueTextWidth) / 2.0f;
+            float valueTextY = ((2 * y + 1) * cellSize - valueTextHeight) / 2.0f + 12.0f;
+
+            SDL_SetRenderDrawColor(renderer, 0, 153, 153, SDL_ALPHA_OPAQUE); /* white, low alpha */
+
+            SDL_RenderDebugText(renderer, valueTextX, transformY(valueTextY), valueText);
         }
     }
 
-    /* draw a filled rectangle in the middle of the canvas. */
-    // SDL_SetRenderDrawColor(renderer, 0, 0, 255, SDL_ALPHA_OPAQUE); /* blue, full alpha */
-    // rect.x = rect.y = 100;
-    // rect.w = 440;
-    // rect.h = 280;
-    // SDL_RenderFillRect(renderer, &rect);
 
-    // /* draw a unfilled rectangle in-set a little bit. */
-    // SDL_SetRenderDrawColor(renderer, 0, 255, 0, SDL_ALPHA_OPAQUE); /* green, full alpha */
-    // rect.x += 30;
-    // rect.y += 30;
-    // rect.w -= 60;
-    // rect.h -= 60;
-    // SDL_RenderRect(renderer, &rect);
+}
 
-    // /* draw two lines in an X across the whole canvas. */
-    // SDL_SetRenderDrawColor(renderer, 255, 255, 0, SDL_ALPHA_OPAQUE); /* yellow, full alpha */
-    // SDL_RenderLine(renderer, 0, 0, 640, 480);
-    // SDL_RenderLine(renderer, 0, 480, 640, 0);
-
-    SDL_RenderPresent(renderer); /* put it all on the screen! */
-
-    return SDL_APP_CONTINUE; /* carry on with the program! */
+void App::render()
+{
+    SDL_RenderPresent(renderer); /* show the canvas we've been drawing on. */
 }
