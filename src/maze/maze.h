@@ -13,7 +13,8 @@ public:
     std::vector<std::vector<Cell>> &getCells();
     Cell &getCell(int x, int y);
     void generateMaze(std::string filename);
-    std::vector<Cell *> getNeighbors(std::pair<int,int> cell) ;
+    void addWall(int x, int y, unsigned int wallBitmask);
+    std::vector<std::pair<Cell *, int>> getNeighbors(std::pair<int, int> cell);
 
 private:
     int size;

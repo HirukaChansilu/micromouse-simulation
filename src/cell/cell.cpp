@@ -37,3 +37,10 @@ void Cell::setVisited(bool newVisited) {
     visited = newVisited;
 }
 
+bool Cell::getIsEndpoint() const {
+    return isEndpoint;
+}
+
+void Cell::setIsEndpoint(bool isEndpoint) {
+    this->isEndpoint = isEndpoint;
+}

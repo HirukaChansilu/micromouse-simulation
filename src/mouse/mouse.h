@@ -16,6 +16,8 @@ public:
     void setY(int y);
     void setDirection(int direction);
     Maze &getMaze();
+    void addWallAtCurrentPosition(Maze &mainMaze);
+    void move();
     void floodFill();
 
 private:
@@ -23,5 +25,9 @@ private:
     int y;
     int direction; // 4 bits for 4 directions, North = 0b0001, East = 0b0010, South = 0b0100, West = 0b1000
     Maze maze;
-    std::queue<std::pair<int,int>> fillQueue; 
+    std::queue<std::pair<int,int>> fillQueue;
+    int rotations;
+    void rotate(int newDirection);
+    void rotateClockwise();
+    void rotateCounterClockwise();
 };

@@ -9,6 +9,8 @@
 #include "app/app.h"
 #include "maze/maze.h"
 #include "mouse/mouse.h"
+#include <thread>
+#include <chrono>
 
 std::vector<std::pair<int, int>> endPoints = {
     {7, 7},
@@ -32,6 +34,7 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[])
     *appstate = app;
 
     maze.generateMaze("src/maze.txt");
+    // mouse.getMaze().generateMaze("src/maze.txt"); /* Initialize the mouse's internal maze representation */
     mouse.floodFill(); /* Perform flood fill to calculate distances from the end point(s) */
 
     return result;
@@ -50,9 +53,14 @@ SDL_AppResult SDL_AppIterate(void *appstate)
     App *app = static_cast<App *>(appstate);
 
     // MOUSE LOGIC HERE
+    mouse.addWallAtCurrentPosition(maze); /* Add walls to the mouse's internal maze representation based on its current position */
+    mouse.move(); /* Move the mouse based on its current direction and the walls in its internal maze representation */
 
+    // RENDERING LOGIC HERE
     app->iterate(maze, mouse);
     app->render();
+
+    // std::this_thread::sleep_for(std::chrono::milliseconds(250)); /* Slow down the simulation for better visualization */
 
     return SDL_APP_CONTINUE; /* carry on with the program! */
 }

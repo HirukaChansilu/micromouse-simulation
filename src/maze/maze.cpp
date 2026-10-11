@@ -62,12 +62,49 @@ void Maze::generateMaze(std::string filename)
 
     file.close();
 
-    printCells(); // For debugging purposes
+    // printCells(); // For debugging purposes
 }
 
-std::vector<Cell *> Maze::getNeighbors(std::pair<int,int> cell) 
+void Maze::addWall(int x, int y, unsigned int wallBitmask)
 {
-    std::vector<Cell *> neighbors;
+    cells[y][x].setWalls(cells[y][x].getWalls() | wallBitmask);
+
+    if (wallBitmask & 0b0001) // North wall
+    {
+        if (y < size - 1)
+        {
+            cells[y + 1][x].setWalls(cells[y + 1][x].getWalls() | 0b0100); // Add South wall to the cell above
+        }
+    }
+
+    if (wallBitmask & 0b0010) // East wall
+    {
+        if (x < size - 1)
+        {
+            cells[y][x + 1].setWalls(cells[y][x + 1].getWalls() | 0b1000); // Add West wall to the cell to the right
+        }
+    }
+
+    if (wallBitmask & 0b0100) // South wall
+    {
+        if (y > 0)
+        {
+            cells[y - 1][x].setWalls(cells[y - 1][x].getWalls() | 0b0001); // Add North wall to the cell below
+        }
+    }
+
+    if (wallBitmask & 0b1000) // West wall
+    {
+        if (x > 0)
+        {
+            cells[y][x - 1].setWalls(cells[y][x - 1].getWalls() | 0b0010); // Add East wall to the cell to the left
+        }
+    }
+}
+
+std::vector<std::pair<Cell *, int>> Maze::getNeighbors(std::pair<int,int> cell) 
+{
+    std::vector<std::pair<Cell *, int>> neighbors;
     int x = cell.first;
     int y = cell.second;
     Cell &currentCell = getCell(x, y);
@@ -76,25 +113,25 @@ std::vector<Cell *> Maze::getNeighbors(std::pair<int,int> cell)
     // North
     if (y < size - 1 && (walls & 0b0001) == 0)
     {
-        neighbors.push_back(&cells[y + 1][x]);
+        neighbors.push_back({&cells[y + 1][x], 0b0001});
     }
 
     // East
     if (x < size - 1 && (walls & 0b0010) == 0)
     {
-        neighbors.push_back(&cells[y][x + 1]);
+        neighbors.push_back({&cells[y][x + 1], 0b0010});
     }
 
     // South
     if (y > 0 && (walls & 0b0100) == 0)
     {
-        neighbors.push_back(&cells[y - 1][x]);
+        neighbors.push_back({&cells[y - 1][x], 0b0100});
     }
 
     // West
     if (x > 0 && (walls & 0b1000) == 0)
     {
-        neighbors.push_back(&cells[y][x - 1]);
+        neighbors.push_back({&cells[y][x - 1], 0b1000});
     }
 
     return neighbors;
