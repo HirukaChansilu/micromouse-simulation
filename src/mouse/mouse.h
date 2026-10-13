@@ -4,6 +4,11 @@
 #include <utility>
 #include <queue>
 #include "maze/maze.h"
+#include <string>
+#include <thread>
+#include <chrono>
+
+class App;
 
 class Mouse
 {
@@ -18,15 +23,18 @@ public:
     Maze &getMaze();
     void addWallAtCurrentPosition(Maze &mainMaze);
     void move();
-    void floodFill();
+    void floodFill(App *app);
+    int getLongestDistance();
 
 private:
     int x;
     int y;
     int direction; // 4 bits for 4 directions, North = 0b0001, East = 0b0010, South = 0b0100, West = 0b1000
     Maze maze;
-    std::queue<std::pair<int,int>> fillQueue;
+    std::queue<std::pair<int, int>> fillQueue;
     int rotations;
+    bool isFinished;
+    int longestDistance;
     void rotate(int newDirection);
     void rotateClockwise();
     void rotateCounterClockwise();

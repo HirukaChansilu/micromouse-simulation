@@ -1,6 +1,7 @@
 #include <cstdio>
 #include <cstring>
 #include "app.h"
+#include "mouse/mouse.h"
 
 App::App(int cellSize, int gridSize)
     : cellSize(cellSize), gridSize(gridSize)
@@ -50,38 +51,6 @@ void App::iterate(Maze &maze, Mouse &mouse)
     SDL_SetRenderDrawColor(renderer, 33, 33, 33, SDL_ALPHA_OPAQUE); /* dark gray, full alpha */
     SDL_RenderClear(renderer);                                      /* start with a blank canvas. */
 
-    // Render the mouse
-    SDL_SetRenderDrawColor(renderer, 0, 255, 0, SDL_ALPHA_OPAQUE); /* green, full alpha */
-
-    rect.x = mouse.getX() * cellSize + cellSize / 4.0f;
-    rect.y = transformY((mouse.getY() + 1) * cellSize) + cellSize / 4.0f;
-    rect.w = cellSize / 2.0f;
-    rect.h = cellSize / 2.0f;
-
-    SDL_RenderFillRect(renderer, &rect);
-
-    char mouseDirection[64];
-
-    std::snprintf(
-        mouseDirection,
-        sizeof(mouseDirection),
-        mouse.getDirection() == 1 << 0 ? "North" : mouse.getDirection() == 1 << 1 ? "East"
-                                               : mouse.getDirection() == 1 << 2   ? "South"
-                                                                                  : "West");
-
-    float directionWidth = static_cast<float>(std::strlen(mouseDirection) * 8);
-    float directionHeight = 8.0f;
-
-    float directionX = ((2 * mouse.getX() + 1) * cellSize - directionWidth) / 2.0f;
-    float directionY = ((2 * mouse.getY() + 1) * cellSize + directionHeight) / 2.0f;
-
-    SDL_RenderDebugText(renderer, directionX, transformY(directionY), mouseDirection);
-
-    // Render the Grid
-    SDL_SetRenderDrawColor(renderer, 255, 0, 0, SDL_ALPHA_OPAQUE); /* white, low alpha */
-
-    SDL_RenderDebugText(renderer, directionX, transformY(directionY), mouseDirection);
-
     // Render the Grid
     SDL_SetRenderDrawColor(renderer, 26, 26, 26, SDL_ALPHA_OPAQUE); /* white, low alpha */
     for (int i = 0; i <= gridSize; ++i)
@@ -105,6 +74,23 @@ void App::iterate(Maze &maze, Mouse &mouse)
 
             Cell &cell = maze.getCell(x, y);
             unsigned int walls = cell.getWalls();
+
+            Cell &cellMouse = mouse.getMaze().getCell(x, y);
+            unsigned int wallsMouse = cellMouse.getWalls();
+
+            // FILL BASED ON MOUSE'S INTERNAL MAZE REPRESENTATION
+            SDL_SetRenderDrawColor(renderer, 0, 0, (int)(255*(mouse.getLongestDistance() - cellMouse.getValue()) / mouse.getLongestDistance()), SDL_ALPHA_OPAQUE); /* white, low alpha */
+
+            SDL_FRect cellRect;
+            cellRect.w = cellSize;
+            cellRect.h = cellSize;
+            cellRect.x = x * cellSize;
+            cellRect.y = transformY((y + 1) * cellSize);
+
+            SDL_RenderFillRect(renderer, &cellRect);
+
+            // ORIGINAL MAZE RENDERING
+            SDL_SetRenderDrawColor(renderer, 102, 0, 0, SDL_ALPHA_OPAQUE); /* white, low alpha */
 
             if (walls & 0b0001) // North wall
             {
@@ -146,9 +132,6 @@ void App::iterate(Maze &maze, Mouse &mouse)
 
             SDL_SetRenderDrawColor(renderer, 255, 255, 255, SDL_ALPHA_OPAQUE); /* white, low alpha */
 
-            Cell &cellMouse = mouse.getMaze().getCell(x, y);
-            unsigned int wallsMouse = cellMouse.getWalls();
-
             if (wallsMouse & 0b0001) // North wall
             {
                 SDL_RenderLine(renderer, x * cellSize, transformY((y + 1) * cellSize), (x + 1) * cellSize, transformY((y + 1) * cellSize));
@@ -187,6 +170,37 @@ void App::iterate(Maze &maze, Mouse &mouse)
             SDL_RenderDebugText(renderer, valueTextX, transformY(valueTextY), valueText);
         }
     }
+
+    // Render the mouse
+    SDL_SetRenderDrawColor(renderer, 0, 255, 0, SDL_ALPHA_OPAQUE); /* green, full alpha */
+
+    rect.x = mouse.getX() * cellSize + cellSize / 4.0f;
+    rect.y = transformY((mouse.getY() + 1) * cellSize) + cellSize / 4.0f;
+    rect.w = cellSize / 2.0f;
+    rect.h = cellSize / 2.0f;
+
+    SDL_RenderFillRect(renderer, &rect);
+
+    char mouseDirection[64];
+
+    std::snprintf(
+        mouseDirection,
+        sizeof(mouseDirection),
+        mouse.getDirection() == 1 << 0 ? "North" : mouse.getDirection() == 1 << 1 ? "East"
+                                               : mouse.getDirection() == 1 << 2   ? "South"
+                                                                                  : "West");
+
+    float directionWidth = static_cast<float>(std::strlen(mouseDirection) * 8);
+    float directionHeight = 8.0f;
+
+    float directionX = ((2 * mouse.getX() + 1) * cellSize - directionWidth) / 2.0f;
+    float directionY = ((2 * mouse.getY() + 1) * cellSize + directionHeight) / 2.0f;
+
+    SDL_RenderDebugText(renderer, directionX, transformY(directionY), mouseDirection);
+
+    SDL_SetRenderDrawColor(renderer, 255, 0, 0, SDL_ALPHA_OPAQUE); /* white, low alpha */
+
+    SDL_RenderDebugText(renderer, directionX, transformY(directionY), mouseDirection);
 }
 
 void App::render()

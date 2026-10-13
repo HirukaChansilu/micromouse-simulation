@@ -1,10 +1,12 @@
 #include "mouse.h"
+#include "app/app.h"
 #include "cell/cell.h"
 #include <vector>
 #include <iostream>
+#include <fstream>
 
 Mouse::Mouse(int x, int y, int direction, int mazeSize, std::vector<std::pair<int, int>> endPoints)
-    : x(x), y(y), direction(direction), maze(mazeSize)
+    : x(x), y(y), direction(direction), maze(mazeSize), isFinished(false), longestDistance(0)
 {
     // Initialize the mouse with the given end points
     for (const auto &point : endPoints)
@@ -14,7 +16,7 @@ Mouse::Mouse(int x, int y, int direction, int mazeSize, std::vector<std::pair<in
 
         maze.getCell(endX, endY).setValue(0);
         maze.getCell(endX, endY).setIsEndpoint(true);
-        fillQueue.push({endX, endY});
+        // fillQueue.push({endX, endY});
     }
 }
 
@@ -61,9 +63,13 @@ void Mouse::addWallAtCurrentPosition(Maze &mainMaze)
 
 void Mouse::move()
 {
-    if(maze.getCell(x, y).getIsEndpoint())
+    if (isFinished)
+        return; // If the mouse has reached an endpoint, do not move further
+
+    if (maze.getCell(x, y).getIsEndpoint())
     {
-        std::cout << "Mouse has reached the endpoint!" << std::endl;
+        isFinished = true;
+        maze.saveMaze("src/mouse_data.txt"); // Save the maze to a file when the mouse reaches an endpoint
         return;
     }
 
@@ -96,7 +102,7 @@ void Mouse::move()
     {
         std::cerr << "Recalculating..." << std::endl;
         fillQueue.push({x, y});
-        floodFill();
+        floodFill(nullptr); // Pass nullptr since we don't need to render during recalculation
         return;
     }
 
@@ -127,139 +133,65 @@ void Mouse::move()
         // Rotate to the first valid move's direction
         rotate(validMoves[0].second);
     }
-
-    // // Move the mouse based on its current direction
-    // switch (direction)
-    // {
-    // case 0b0001: // North
-    //     if ((wallBitmask & 0b0001) == 0)
-    //     {
-    //         if (maze.getCell(x, y).getValue() > maze.getCell(x, y + 1).getValue())
-    //         {
-    //             y++;
-    //             rotations = 0;
-    //         }
-    //         else
-    //         {
-    //             rotateClockwise();
-    //         }
-    //     }
-    //     else
-    //     {
-    //         rotateClockwise();
-    //     }
-    //     break;
-    // case 0b0010: // East
-    //     if ((wallBitmask & 0b0010) == 0)
-    //     {
-    //         if (maze.getCell(x, y).getValue() > maze.getCell(x + 1, y).getValue())
-    //         {
-    //             x++;
-    //             rotations = 0;
-    //         }
-    //         else
-    //         {
-    //             rotateClockwise();
-    //         }
-    //     }
-    //     else
-    //     {
-    //         rotateClockwise();
-    //     }
-    //     break;
-    // case 0b0100: // South
-    //     if ((wallBitmask & 0b0100) == 0)
-    //     {
-    //         if (maze.getCell(x, y).getValue() > maze.getCell(x, y - 1).getValue())
-    //         {
-    //             y--;
-    //             rotations = 0;
-    //         }
-    //         else
-    //         {
-    //             rotateClockwise();
-    //         }
-    //     }
-    //     else
-    //     {
-    //         rotateClockwise();
-    //     }
-    //     break;
-    // case 0b1000: // West
-    //     if ((wallBitmask & 0b1000) == 0)
-    //     {
-    //         if (maze.getCell(x, y).getValue() > maze.getCell(x - 1, y).getValue())
-    //         {
-    //             x--;
-    //             rotations = 0;
-    //         }
-    //         else
-    //         {
-    //             rotateClockwise();
-    //         }
-    //     }
-    //     else
-    //     {
-    //         rotateClockwise();
-    //     }
-    //     break;
-    // default:
-    //     std::cerr << "Invalid direction!" << std::endl;
-    //     break;
-    // }
-
-    // if (rotations >= 4)
-    // {
-    //     std::cerr << "Mouse is stuck! No valid moves available." << std::endl;
-    //     fillQueue.push({x, y});
-    //     floodFill();
-    //     rotations = 0; // Reset rotations after flood fill
-    // }
 }
 
-void Mouse::floodFill()
+void Mouse::floodFill(App *app)
 {
     while (!fillQueue.empty())
-    {
-        std::pair<int, int> current = fillQueue.front();
         fillQueue.pop();
 
-        std::cout << "Processing cell: (" << current.first << ", " << current.second << ")" << std::endl;
+    const int size = maze.getSize();
 
-        // Process the current cell
-        Cell &currentCell = maze.getCell(current.first, current.second);
-        int minValue = currentCell.getValue();
-        std::vector<std::pair<Cell *, int>> neighbors = maze.getNeighbors(current);
-
-        for (std::pair<Cell *, int> neighbor : neighbors)
-        {
-            Cell &currentNeighbor = *neighbor.first;
-
-            if ((currentNeighbor.getValue() != -1 && currentNeighbor.getValue() < minValue) || (currentCell.getValue() == -1 && currentNeighbor.getValue() != -1))
-            {
-                minValue = currentNeighbor.getValue();
-            }
-
-            if (!currentNeighbor.getVisited() && !currentNeighbor.getIsEndpoint())
-            {
-                fillQueue.push({currentNeighbor.getX(), currentNeighbor.getY()});
-            }
-        }
-
-        if (!currentCell.getVisited() && !currentCell.getIsEndpoint())
-        {
-            currentCell.setValue(minValue + 1);
-            currentCell.setVisited(true);
-        }
-    }
-
-    for (int y = 0; y < maze.getSize(); ++y)
+    for (int y = 0; y < size; ++y)
     {
-        for (int x = 0; x < maze.getSize(); ++x)
+        for (int x = 0; x < size; ++x)
         {
-            maze.getCell(x, y).setVisited(false); // Reset visited status for future flood fill operations
+            Cell &cell = maze.getCell(x, y);
+
+            if (cell.getIsEndpoint())
+            {
+                cell.setValue(0);
+                fillQueue.push({x, y});
+            }
+            else
+            {
+                cell.setValue(-1);
+            }
         }
     }
+
+    while (!fillQueue.empty())
+    {
+        // app->iterate(maze, *this); /* Render the current state of the maze and mouse */
+
+        const auto [x, y] = fillQueue.front();
+        fillQueue.pop();
+
+        // std::cout << "Flood filling cell (" << x << ", " << y << ") with value " << maze.getCell(x, y).getValue() << std::endl;
+
+        const int nextValue = maze.getCell(x, y).getValue() + 1;
+
+        for (const auto &[neighbor, direction] : maze.getNeighbors({x, y}))
+        {
+            if (neighbor->getIsEndpoint())
+                continue;
+
+            if (neighbor->getValue() == -1)
+            {
+                neighbor->setValue(nextValue);
+                fillQueue.push({neighbor->getX(),
+                                neighbor->getY()});
+                if (nextValue > longestDistance)
+                {
+                    longestDistance = nextValue;
+                }
+            }
+        }
+
+        // app->render();                                               /* Render the current state of the maze and mouse */
+        // std::this_thread::sleep_for(std::chrono::milliseconds(50)); /* Slow down the simulation for better visualization */
+    }
+
 }
 
 void Mouse::rotate(int newDirection)
@@ -312,3 +244,9 @@ void Mouse::rotateCounterClockwise()
     }
     rotations++;
 }
+
+int Mouse::getLongestDistance()
+{
+    return longestDistance;
+}
+

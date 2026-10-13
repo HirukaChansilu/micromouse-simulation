@@ -34,7 +34,7 @@ Cell &Maze::getCell(int x, int y)
     return cells[y][x];
 }
 
-void Maze::generateMaze(std::string filename)
+void Maze::loadMaze(std::string filename)
 {
     std::ifstream file(filename);
 
@@ -63,6 +63,27 @@ void Maze::generateMaze(std::string filename)
     file.close();
 
     // printCells(); // For debugging purposes
+}
+
+void Maze::saveMaze(const std::string &filename)
+{
+    std::ofstream file(filename);
+    if (!file.is_open())
+    {
+        std::cerr << "Error: Could not open the file for writing!" << std::endl;
+        return;
+    }
+
+    for (int y = 0; y < size; ++y)
+    {
+        for (int x = 0; x < size; ++x)
+        {
+            file << cells[y][x].getWalls() << " ";
+        }
+        file << "\n";
+    }
+
+    file.close();
 }
 
 void Maze::addWall(int x, int y, unsigned int wallBitmask)

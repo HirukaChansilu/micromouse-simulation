@@ -4,6 +4,8 @@
 #include "maze/maze.h"
 #include "mouse/mouse.h"
 
+class Mouse;
+
 class App
 {
 public:

@@ -33,9 +33,9 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[])
     }
     *appstate = app;
 
-    maze.generateMaze("src/maze.txt");
-    // mouse.getMaze().generateMaze("src/maze.txt"); /* Initialize the mouse's internal maze representation */
-    mouse.floodFill(); /* Perform flood fill to calculate distances from the end point(s) */
+    maze.loadMaze("src/maze.txt");
+    mouse.getMaze().loadMaze("src/mouse_data.txt"); /* Initialize the mouse's internal maze representation */
+    mouse.floodFill(app); /* Perform flood fill to calculate distances from the end point(s) */
 
     return result;
 }
@@ -58,9 +58,10 @@ SDL_AppResult SDL_AppIterate(void *appstate)
 
     // RENDERING LOGIC HERE
     app->iterate(maze, mouse);
+    // mouse.floodFill(app); /* Perform flood fill to recalculate distances from the end point(s) after the mouse has moved */
     app->render();
 
-    // std::this_thread::sleep_for(std::chrono::milliseconds(250)); /* Slow down the simulation for better visualization */
+    std::this_thread::sleep_for(std::chrono::milliseconds(50)); /* Slow down the simulation for better visualization */
 
     return SDL_APP_CONTINUE; /* carry on with the program! */
 }
